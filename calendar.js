@@ -179,9 +179,95 @@
     return `${engine.formatDate(event.dateKey, true)} · ${describeWindow(event.startMinutes, event.endMinutes)}`;
   }
 
+  // Series semanales: los ciclos rotan cada semana, por lo que un mismo día de la semana
+  // se repite cada 5 semanas para una placa. Solo se agrupa si las fechas del motor
+  // coinciden exactamente con esa repetición; si no, cada fecha queda individual.
+  const SERIES_INTERVAL_WEEKS = 5;
+  const SERIES_ORDER = [1, 2, 3, 4, 5, 6];
+
+  function capitalize(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function formatDateList(dateKeys) {
+    const names = dateKeys.map((key) => engine.formatDate(key, false));
+    if (names.length === 1) {
+      return names[0];
+    }
+    return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  }
+
+  function isCompleteSeries(events) {
+    if (events.length < 2) {
+      return false;
+    }
+    const step = SERIES_INTERVAL_WEEKS * 7;
+    for (let index = 0; index < events.length - 1; index += 1) {
+      if (engine.addDays(events[index].dateKey, step) !== events[index + 1].dateKey) {
+        return false;
+      }
+    }
+    return engine.addDays(events[events.length - 1].dateKey, step) > engine.PERIOD.end;
+  }
+
+  function buildSeriesItem(events, weekday, digit) {
+    const first = events[0];
+    const dateKeys = events.map((event) => event.dateKey);
+    const recurring = events.length > 1;
+    const dayName = capitalize(engine.formatDate(first.dateKey, true).split(' ')[0]);
+    const repeatNote = recurring
+      ? `Se repite cada ${SERIES_INTERVAL_WEEKS} semanas: ${formatDateList(dateKeys)} (${events.length} fechas, hasta el ${engine.formatDate(engine.PERIOD.end, true)}).`
+      : '';
+    return Object.assign({}, first, {
+      id: `serie-${weekday}-${first.dateKey}-${digit}`,
+      type: 'series',
+      weekday,
+      dayName,
+      dateKeys,
+      recurring,
+      count: events.length,
+      repeatNote,
+      description: recurring ? `${first.description} ${repeatNote}` : first.description
+    });
+  }
+
+  function buildWeekdaySeries(digit, clock) {
+    const groups = new Map();
+    buildRestrictionEvents(digit, clock).forEach((event) => {
+      const weekday = engine.getWeekday(event.dateKey);
+      if (!groups.has(weekday)) {
+        groups.set(weekday, []);
+      }
+      groups.get(weekday).push(event);
+    });
+
+    const items = [];
+    SERIES_ORDER.forEach((weekday) => {
+      const events = groups.get(weekday);
+      if (!events) {
+        return;
+      }
+      if (events.length === 1 || isCompleteSeries(events)) {
+        items.push(buildSeriesItem(events, weekday, digit));
+        return;
+      }
+      events.forEach((event) => items.push(buildSeriesItem([event], weekday, digit)));
+    });
+    return items;
+  }
+
+  function buildGoogleSeriesUrl(item) {
+    const url = new URL(buildGoogleCalendarUrl(item));
+    if (item.recurring) {
+      url.searchParams.set('recur', `RRULE:FREQ=WEEKLY;INTERVAL=${SERIES_INTERVAL_WEEKS};COUNT=${item.count}`);
+    }
+    return url.toString();
+  }
+
   return {
     SOURCES, LOCATION, REMINDER_MINUTES, NO_DATES_RESTRICTION, NO_DATES_SPECIAL,
     buildRestrictionEvents, buildSpecialEvents, isVerifiedSpecialEvent,
-    buildGoogleCalendarUrl, buildIcs, escapeIcsText, foldIcsLine, describeEventLabel
+    buildGoogleCalendarUrl, buildWeekdaySeries, buildGoogleSeriesUrl, SERIES_INTERVAL_WEEKS,
+    buildIcs, escapeIcsText, foldIcsLine, describeEventLabel
   };
 }));
