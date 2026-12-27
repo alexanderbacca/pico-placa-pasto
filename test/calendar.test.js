@@ -121,14 +121,19 @@ test('.ics: las líneas no superan 75 bytes y el texto se escapa', () => {
   assert.equal(C.escapeIcsText('a,b;c\nd'), 'a\\,b\\;c\\nd');
 });
 
-test('etiquetas: no sugieren que la misma placa se restringe todas las semanas', () => {
-  for (const file of ['app.js', 'calendar.js', 'index.html']) {
+test('etiquetas: sin \u00abTodos los\u00bb ni recurrencia fuera de la serie de 5 semanas', () => {
+  for (const file of ['app.js', 'calendar.js', 'index.html', 'info.html']) {
     const text = read(file);
-    assert.ok(!/Todos los/i.test(text), file);
-    assert.ok(!/RRULE/.test(text), file);
-    assert.ok(!/INTERVAL=5/.test(text), file);
+    if (file !== 'info.html') {
+      assert.ok(!/Todos los/i.test(text), file);
+    }
     assert.ok(!/recurrente/i.test(text), file);
+    assert.ok(!/se repite autom/i.test(text), file);
   }
+  const calendar = read('calendar.js');
+  assert.equal((calendar.match(/RRULE/g) || []).length, 1);
+  assert.match(calendar, /RRULE:FREQ=WEEKLY;INTERVAL=\$\{SERIES_INTERVAL_WEEKS\};COUNT=\$\{item\.count\}/);
+  assert.equal(C.SERIES_INTERVAL_WEEKS, 5);
 });
 
 test('index.html: texto del calendario y botones en español', () => {
@@ -141,4 +146,71 @@ test('index.html: texto del calendario y botones en español', () => {
 
 test('el service worker guarda calendar.js en caché', () => {
   assert.match(read('sw.js'), /\.\/calendar\.js/);
+});
+
+test('serie por d\u00eda de la semana: d\u00edgito 2 ordenado de lunes a s\u00e1bado, cada 5 semanas', () => {
+  const series = C.buildWeekdaySeries(2, { dateKey: '2026-12-27', minutes: 13 * 60 + 37 });
+  assert.deepEqual(series.map((item) => item.dayName), ['Lunes', 'Martes', 'Mi\u00e9rcoles', 'Jueves', 'Viernes', 'S\u00e1bado']);
+  assert.deepEqual(series.map((item) => item.dateKey), ['2027-01-18', '2027-01-12', '2027-01-06', '2026-12-31', '2027-01-29', '2027-01-23']);
+  assert.deepEqual(series[0].dateKeys, ['2027-01-18', '2027-02-22']);
+  assert.deepEqual(series[3].dateKeys, ['2026-12-31', '2027-02-04', '2027-03-11']);
+  assert.equal(C.describeEventLabel(series[0]), 'lunes 18 de enero de 2027 \u00b7 de 7:30 a. m. a 7:00 p. m.');
+});
+
+test('las series cubren exactamente las fechas del motor y cada fecha va cada 35 d\u00edas', () => {
+  for (let digit = 0; digit <= 9; digit += 1) {
+    for (const dateKey of ['2026-12-21', '2026-12-27', '2027-01-20', '2027-02-10']) {
+      const clock = { dateKey, minutes: 0 };
+      const series = C.buildWeekdaySeries(digit, clock);
+      const fromSeries = series.flatMap((item) => item.dateKeys).sort();
+      const fromEngine = C.buildRestrictionEvents(digit, clock).map((event) => event.dateKey).sort();
+      assert.deepEqual(fromSeries, fromEngine, `${digit} ${dateKey}`);
+      series.forEach((item) => {
+        assert.equal(item.recurring, item.dateKeys.length > 1);
+        item.dateKeys.slice(1).forEach((key, index) => assert.equal(E.addDays(item.dateKeys[index], 35), key));
+        assert.ok(E.addDays(item.dateKeys[item.dateKeys.length - 1], 35) > E.PERIOD.end || item.dateKeys.length === 1);
+        assert.ok(item.dateKeys.every((key) => E.getWeekday(key) === item.weekday && key <= E.PERIOD.end));
+      });
+    }
+  }
+});
+
+test('URL de la serie: RRULE semanal cada 5 semanas con COUNT igual a las fechas confirmadas', () => {
+  const series = C.buildWeekdaySeries(2, { dateKey: '2026-12-27', minutes: 0 });
+  series.forEach((item) => {
+    const url = new URL(C.buildGoogleSeriesUrl(item));
+    assert.equal(url.searchParams.get('recur'), `RRULE:FREQ=WEEKLY;INTERVAL=5;COUNT=${item.dateKeys.length}`);
+    assert.equal(url.searchParams.get('ctz'), 'America/Bogota');
+    assert.equal(url.searchParams.get('dates'), `${item.dateKey.replace(/-/g, '')}T073000/${item.dateKey.replace(/-/g, '')}T190000`);
+  });
+});
+
+test('expandir el RRULE de cada serie reproduce exactamente las fechas del motor', () => {
+  for (let digit = 0; digit <= 9; digit += 1) {
+    C.buildWeekdaySeries(digit, { dateKey: '2026-12-21', minutes: 0 }).forEach((item) => {
+      const count = Number(new URL(C.buildGoogleSeriesUrl(item)).searchParams.get('recur')?.match(/COUNT=(\d+)/)?.[1] || 1);
+      const expanded = Array.from({ length: count }, (_, k) => E.addDays(item.dateKey, 35 * k));
+      assert.deepEqual(expanded, item.dateKeys, `${digit} ${item.dayName}`);
+    });
+  }
+});
+
+test('una serie de una sola fecha no lleva repetici\u00f3n; el .ics sigue siendo un evento por fecha sin RRULE', () => {
+  const late = C.buildWeekdaySeries(2, { dateKey: '2027-03-01', minutes: 0 });
+  late.forEach((item) => {
+    if (item.dateKeys.length === 1) {
+      assert.equal(new URL(C.buildGoogleSeriesUrl(item)).searchParams.get('recur'), null);
+    }
+  });
+  const events = C.buildRestrictionEvents(2, { dateKey: '2026-12-21', minutes: 0 });
+  const ics = C.buildIcs(events, new Date('2026-12-27T17:00:00Z'));
+  assert.ok(!ics.includes('RRULE'));
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, events.length);
+});
+
+test('el d\u00eda sin carro ni moto no entra en las series y va aparte', () => {
+  const series = C.buildWeekdaySeries(6, { dateKey: '2026-12-21', minutes: 0 });
+  assert.ok(series.every((item) => item.type === 'series'));
+  assert.ok(series.every((item) => !item.description.includes('D\u00eda sin carro ni moto')));
+  assert.equal(C.buildSpecialEvents({ dateKey: '2026-12-21', minutes: 0 })[0].type, 'special');
 });
