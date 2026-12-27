@@ -181,8 +181,8 @@ function renderStatus(digit) {
   const status = engine.buildStatus(digit, new Date());
 
   resultMessage.textContent = status.title;
-  resultMessage.classList.toggle('restricted', status.plateRestrictedToday);
-  resultMessage.classList.toggle('free', !status.plateRestrictedToday);
+  resultMessage.classList.toggle('restricted', status.state === 'restricted');
+  resultMessage.classList.toggle('free', status.state === 'free');
   activeMessage.textContent = status.activeLine;
   activeMessage.classList.toggle('hidden', !status.activeLine);
   nextRestrictionMessage.textContent = status.details;
