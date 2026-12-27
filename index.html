@@ -16,6 +16,7 @@
   <header class="app-header">
     <a href="https://www.alexanderbacca.com/" class="header-icon-link header-icon-left" target="_blank" rel="noopener" aria-label="Ir al sitio de Alexander Bacca">🏠</a>
     <h1>🚗 Pico&amp;Placa <span>Pasto</span></h1>
+    <p class="app-version">Vs 2.0 · Actualizado a diciembre de 2026</p>
     <a href="info.html" class="header-icon-link header-icon-right" aria-label="Ver información y ayuda">❓</a>
   </header>
 
@@ -35,19 +36,23 @@
       <div class="result-card">
         <p class="result-status">Estado de hoy</p>
         <p id="result-message" class="result-message"></p>
+        <p id="active-message" class="next-restriction-message hidden"></p>
         <p id="next-restriction-message" class="next-restriction-message"></p>
+        <p id="rule-note" class="rule-note hidden"></p>
       </div>
 
       <button id="listen-status-btn" class="listen-btn hidden" type="button">🔊 Escuchar estado</button>
-      <button id="add-calendar-btn" class="calendar-btn hidden" type="button">📅 Ver fechas para Google Calendar</button>
+      <button id="add-calendar-btn" class="calendar-btn hidden" type="button">📅 Ver fechas para el calendario</button>
       <button id="change-plate-btn" class="secondary-btn" type="button">Cambiar Placa</button>
     </section>
 
     <section id="calendar-screen" class="screen hidden" aria-live="polite">
-      <h2>Fechas para Google Calendar</h2>
-      <p class="subtitle">Cada botón agrega un evento recurrente para todos los días de esa semana que te correspondan.</p>
+      <h2>Fechas para tu calendario</h2>
+      <p class="subtitle">Añade al calendario las fechas de restricción de tu placa</p>
       <div id="calendar-dates-list" class="calendar-dates-list"></div>
-      <button id="add-carfree-btn" class="calendar-btn" type="button">🚫 Añadir los días sin carro ni moto</button>
+      <h3 class="calendar-subtitle">Días sin carro ni moto</h3>
+      <div id="special-dates-list" class="calendar-dates-list"></div>
+      <button id="download-ics-btn" class="calendar-btn hidden" type="button">⬇️ Descargar todas las fechas (.ics)</button>
       <button id="calendar-back-btn" class="secondary-btn" type="button">Volver</button>
     </section>
   </main>
@@ -57,6 +62,8 @@
     <p class="credits">Creado por Ing. Alexander Bacca con asistencia de IA (Perplexity)</p>
   </footer>
 
+  <script src="engine.js"></script>
+  <script src="calendar.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

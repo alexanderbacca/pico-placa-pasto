@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e3a8a">
-  <meta name="description" content="Cómo instalar y aprovechar la app Pico&Placa Pasto">
+  <meta name="description" content="Cómo instalar y aprovechar la app Pico&Placa Pasto, con las reglas vigentes de los Decretos 0243 y 0247 de 2026">
   <title>Información y ayuda - Pico&Placa Pasto</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="manifest" href="manifest.json">
@@ -17,6 +17,81 @@
   </header>
 
   <main class="info-container">
+    <section class="info-section">
+      <h2>📋 Reglas vigentes</h2>
+      <p>La app aplica el Decreto municipal 0243 del 14 de diciembre de 2026, modificado por el Decreto 0247 del 21 de diciembre de 2026, de la Alcaldía de Pasto.</p>
+      <ul>
+        <li><strong>Vigencia:</strong> del 21 de diciembre de 2026 al 20 de marzo de 2027, ambas fechas incluidas. Para otras fechas la app muestra «Calendario no disponible».</li>
+        <li><strong>Horario general:</strong> de 7:30 a. m. a 7:00 p. m., de lunes a sábado.</li>
+        <li><strong>Domingos y festivos:</strong> la restricción regular no aplica, salvo que un acto administrativo municipal disponga otra cosa.</li>
+        <li><strong>Rotación:</strong> el Ciclo 3 inició el lunes 21 de diciembre de 2026 y el ciclo avanza cada semana. La rotación no se detiene por festivos ni por sábados suspendidos.</li>
+      </ul>
+      <p class="info-highlight">Los sábados aplica desde el 16 de enero de 2027</p>
+      <p>El Decreto 0247 suspendió la restricción de los sábados 26 de diciembre de 2026, 2 de enero de 2027 y 9 de enero de 2027. El primer sábado con restricción es el 16 de enero de 2027, con el Ciclo 1 y las placas terminadas en 0 y 1.</p>
+      <h3>Tabla de ciclos (último dígito de la placa)</h3>
+      <div class="table-scroll">
+        <table class="cycle-table">
+          <caption>Dígitos restringidos por ciclo y día</caption>
+          <thead>
+            <tr><th scope="col">Ciclo</th><th scope="col">Lunes</th><th scope="col">Martes</th><th scope="col">Miércoles</th><th scope="col">Jueves</th><th scope="col">Viernes</th><th scope="col">Sábado</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">1</th><td>0 - 1</td><td>2 - 3</td><td>4 - 5</td><td>6 - 7</td><td>8 - 9</td><td>0 - 1</td></tr>
+            <tr><th scope="row">2</th><td>2 - 3</td><td>4 - 5</td><td>6 - 7</td><td>8 - 9</td><td>0 - 1</td><td>2 - 3</td></tr>
+            <tr><th scope="row">3</th><td>4 - 5</td><td>6 - 7</td><td>8 - 9</td><td>0 - 1</td><td>2 - 3</td><td>4 - 5</td></tr>
+            <tr><th scope="row">4</th><td>6 - 7</td><td>8 - 9</td><td>0 - 1</td><td>2 - 3</td><td>4 - 5</td><td>6 - 7</td></tr>
+            <tr><th scope="row">5</th><td>8 - 9</td><td>0 - 1</td><td>2 - 3</td><td>4 - 5</td><td>6 - 7</td><td>8 - 9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Textos oficiales</h3>
+      <ul>
+        <li><a href="https://www.pasto.gov.co/index.php/decretos-2026?download=3116978:dec-0243-14-dic-2026" target="_blank" rel="noopener">Decreto 0243 del 14 de diciembre de 2026</a> (restricción de lunes a sábado, ciclos, excepciones y vigencia).</li>
+        <li><a href="https://www.pasto.gov.co/index.php/decretos-2026?download=3116997:dec-0247-21-dic-2026" target="_blank" rel="noopener">Decreto 0247 del 21 de diciembre de 2026</a> (inicio de la restricción de los sábados).</li>
+      </ul>
+    </section>
+
+    <section class="info-section">
+      <h2>🔎 Qué significa el resultado</h2>
+      <p>La app solo pregunta el último dígito de tu placa. Por eso el resultado corresponde a la <strong>regla general</strong>: lunes a sábado, de 7:30 a. m. a 7:00 p. m., según el ciclo de la semana.</p>
+      <p>Consultar el dígito de la placa no establece si un vehículo cumple las condiciones de una excepción. Esa verificación depende del tipo de vehículo, del servicio que presta y de los documentos o la identificación que exige el decreto. Ante dudas, consulta con la Secretaría de Tránsito y Transporte Municipal de Pasto.</p>
+      <p>La app distingue dos mensajes: «Tu placa tiene restricción hoy» indica que el día de hoy corresponde a tu dígito, y «La restricción está activa ahora» indica que la hora actual está dentro del horario de restricción.</p>
+      <p>El «Día sin carro ni moto» es un evento aparte, con su propio acto municipal y su propio horario. El del 28 de diciembre de 2026 está establecido en el Decreto 0084 del 20 de mayo de 2026, de 7:00 a. m. a 2:00 p. m.</p>
+    </section>
+
+    <section class="info-section">
+      <h2>🚕 Taxis</h2>
+      <p>Según el artículo tercero del Decreto 0243, la restricción para los vehículos de servicio público individual tipo taxi aplica de lunes a viernes, de 7:30 a. m. a 6:00 p. m. Los sábados los taxis están exentos de la restricción durante toda la jornada.</p>
+      <p>Este horario es distinto del horario general (7:30 a. m. a 7:00 p. m., de lunes a sábado). La app no calcula un resultado específico para taxis: el estado que muestra sigue la regla general.</p>
+    </section>
+
+    <section class="info-section">
+      <h2>📑 Excepciones (artículo tercero)</h2>
+      <p>Esto es un resumen. El decreto exceptúa de la restricción a los vehículos destinados a los siguientes servicios o actividades, siempre que su conductor y ocupantes estén debidamente identificados y en ejercicio de sus funciones, actividades laborales o en desarrollo de su objeto contractual. Cada excepción tiene condiciones propias; el texto oficial es el que cuenta.</p>
+      <ul>
+        <li><strong>Transporte público y de pasajeros:</strong> colectivo municipal, especial, mixto y de pasajeros por carretera con ruta desde y hacia el terminal de transporte y el parqueadero mixto autorizado. El transporte escolar privado debe presentar solicitud ante el Organismo de Tránsito y acreditar los requisitos del Decreto 1079 de 2015, con un período de transición de tres meses.</li>
+        <li><strong>Alimentos perecederos y medicamentos:</strong> debidamente acreditados y vinculados a la actividad comercial. El vehículo debe tener identificación permanente con la inscripción «transporte de alimentos» y acreditar la condición con el certificado de cámara de comercio.</li>
+        <li><strong>Personas con limitaciones de salud o discapacidad:</strong> con un solo acompañante y con el certificado de discapacidad expedido por la Secretaría de Salud. Desde enero de 2027 se exige el certificado «condición de excepción de discapacidad» de la Secretaría de Tránsito y Transporte Municipal, conforme a la Ley 2426 de 2026.</li>
+        <li><strong>Materiales de construcción:</strong> en todos los casos se debe presentar el Plan de Manejo de Tránsito (PMT), aprobado por resolución de la Secretaría de Tránsito municipal.</li>
+        <li><strong>Vehículos oficiales y del Estado:</strong> en cualquier orden o nivel, incluidos Policía Nacional, Fuerzas Militares, Fiscalía, CTI e INPEC, siempre que acrediten que están en ejercicio de sus funciones legales o contractuales.</li>
+        <li><strong>Grúas:</strong> las que prestan servicios dentro del municipio y las que ingresan con automotores al servicio de los organismos de tránsito.</li>
+        <li><strong>Socorro y emergencias:</strong> Cruz Roja, Bomberos, Defensa Civil, organismos de prevención y atención de emergencias y desastres, y entidades que atienden a víctimas.</li>
+        <li><strong>Carrozas fúnebres:</strong> con identificación plena y pública (logos de la empresa en la carrocería). No incluye el cortejo fúnebre.</li>
+        <li><strong>Servicios públicos domiciliarios:</strong> vehículos adscritos a las empresas, con emblemas en la carrocería.</li>
+        <li><strong>Medios de comunicación:</strong> con logos adheridos en la carrocería (no se admiten letreros impresos adheridos al vehículo) y solo en actividades propias de su profesión u oficio.</li>
+        <li><strong>Escoltas:</strong> vehículos conducidos por escoltas al servicio de funcionarios nacionales, departamentales o municipales, debidamente identificados y en actividades propias de su oficio.</li>
+        <li><strong>Seguridad privada:</strong> vehículos de las empresas, con emblemas en la carrocería y solo en ejercicio de sus funciones.</li>
+        <li><strong>Salud:</strong> vehículos de centros hospitalarios de urgencia, de atención médica domiciliaria y de médicos del equipo de trasplante de órganos del municipio, debidamente identificados, cuando se desplace personal médico o paramédico en servicio. También los de centros veterinarios de urgencias.</li>
+        <li><strong>Cargos y funcionarios señalados:</strong> vehículos en los que se transportan defensores públicos, procuradores, el Director de Fiscalías, el Director del INPEC, el Personero Municipal, el Contralor, inspectores de convivencia y paz y corregidores. También magistrados, jueces, fiscales, el Director Seccional de la Rama Judicial, congresistas, diputados y concejales, aportando las credenciales o certificaciones de la autoridad competente. También los alcaldes municipales de Nariño, en ejercicio de sus funciones.</li>
+        <li><strong>Gas, eléctricos e híbridos:</strong> vehículos particulares, oficiales y públicos impulsados por gas natural, gas propano o electricidad, y los híbridos.</li>
+        <li><strong>Docentes rurales:</strong> vehículos conducidos por docentes del sector educativo que trabajan en zonas rurales del municipio, en cumplimiento de sus funciones.</li>
+        <li><strong>Taxis en mantenimiento:</strong> taxis que durante el horario de restricción se desplazan hacia centros especializados de mantenimiento o reparación, únicamente con el conductor, sin pasajeros y sin prestar el servicio.</li>
+      </ul>
+      <p>Esta lista no concede ningún permiso por sí sola. Que una excepción exista no significa que tu vehículo la cumpla.</p>
+      <h3>Pico y Placa Solidario</h3>
+      <p>El Decreto 0243 menciona el mecanismo «Pico y Placa Solidario» y dice que entrará en operación posteriormente. La app no lo trata como disponible: no hay condiciones verificadas y no lo incluye en sus resultados.</p>
+    </section>
+
     <section class="info-section">
       <h2>📲 Cómo instalar la app en tu celular</h2>
       <p>Pico&amp;Placa Pasto es una <strong>aplicación web progresiva (PWA)</strong>: no necesitas descargarla desde una tienda de aplicaciones. Puedes agregarla a la pantalla de inicio de tu teléfono en segundos y usarla como si fuera una app nativa, incluso sin conexión a internet.</p>
@@ -39,26 +114,27 @@
 
     <section class="info-section">
       <h2>✅ Ventajas de usar esta app</h2>
-      <p>Consultar el Pico y Placa manualmente cada día es incomodo y propenso a errores. Pico&amp;Placa Pasto elimina esa fricción con beneficios concretos:</p>
       <ul>
-        <li><strong>Consulta inmediata:</strong> guarda el último dígito de tu placa una sola vez y la app te dice al instante si hoy tienes restricción.</li>
+        <li><strong>Consulta inmediata:</strong> guarda el último dígito de tu placa una sola vez y la app te dice al instante si hoy tu placa tiene restricción y si está activa ahora.</li>
+        <li><strong>Hora de Pasto:</strong> la fecha y la hora se calculan con la zona horaria de Colombia, sin importar la configuración de tu dispositivo.</li>
         <li><strong>Funciona sin internet:</strong> gracias a su tecnología PWA, la información básica sigue disponible aunque pierdas la señal.</li>
         <li><strong>Aviso por voz:</strong> la app puede leerte en voz alta tu estado del día, ideal para cuando estás conduciendo o con las manos ocupadas.</li>
-        <li><strong>Incluye los días especiales:</strong> te avisa automáticamente sobre las jornadas de "Día sin carro ni moto" decretadas por la Alcaldía, que aplican a todos los vehículos.</li>
+        <li><strong>Días especiales verificados:</strong> te avisa de las jornadas de «Día sin carro ni moto» que tengan un acto municipal identificado.</li>
         <li><strong>Gratuita y sin anuncios:</strong> una herramienta simple, rápida y sin distracciones.</li>
       </ul>
     </section>
 
     <section class="info-section">
-      <h2>📅 Por qué usar "Ver fechas para Google Calendar"</h2>
-      <p>Olvidar el día de restricción puede costarte una multa de tránsito y horas perdidas. Por eso la app te permite exportar tus fechas directamente a Google Calendar con recordatorios automáticos:</p>
+      <h2>📅 Por qué usar «Ver fechas para el calendario»</h2>
+      <p>Olvidar el día de restricción puede costarte una multa de tránsito y horas perdidas. La app muestra una lista de fechas individuales en las que tu placa tiene restricción general, y cada una se añade por separado:</p>
       <ul>
-        <li><strong>Recordatorio a las 7:00 AM:</strong> cada evento se crea por defecto a esa hora, justo antes de que empiece la restricción, para que puedas organizar tu día con tiempo.</li>
-        <li><strong>Se repite automáticamente:</strong> como el día de la semana de tu restricción cambia cada semana dentro de un ciclo de cinco semanas, la app agrupa cada día (lunes, martes, etc.) en su propio evento recurrente, para que no se te escape ninguno.</li>
-        <li><strong>Evita multas y sanciones:</strong> un recordatorio a tiempo es la diferencia entre reorganizar tu salida o exponerte a una multa de tránsito en Pasto.</li>
-        <li><strong>Incluye los días sin carro ni moto:</strong> con un solo botón agregas también las dos jornadas especiales de restricción total del año.</li>
+        <li><strong>Una fecha, un evento:</strong> cada evento corresponde a una fecha verificada, de 7:30 a. m. a 7:00 p. m., hora de Pasto, hasta el 20 de marzo de 2027.</li>
+        <li><strong>Solo fechas verificadas:</strong> no se incluyen domingos, festivos, sábados suspendidos ni fechas posteriores al 20 de marzo de 2027.</li>
+        <li><strong>Google Calendar o archivo .ics:</strong> puedes añadir cada fecha con su botón «Google Calendar» o descargar todas en un archivo .ics, con un evento por fecha. El archivo .ics incluye un recordatorio una hora antes de la restricción.</li>
+        <li><strong>Días sin carro ni moto:</strong> aparecen en una lista aparte y solo cuando la fecha, el horario y la fuente oficial están verificados.</li>
+        <li><strong>Excepciones:</strong> los eventos no indican si tu vehículo tiene una excepción.</li>
       </ul>
-      <p class="info-highlight">Importante: antes de guardar el evento, Google Calendar te muestra una pantalla de confirmación donde puedes cambiar la hora del recordatorio (por ejemplo, a las 6:00 AM o 8:00 PM del día anterior) según lo que prefieras. La app solo te propone un horario inicial de 7:00 AM, pero la decisión final siempre es tuya.</p>
+      <p class="info-highlight">Antes de guardar cada evento, Google Calendar te muestra una pantalla de confirmación donde puedes revisar y ajustar los datos.</p>
     </section>
 
     <a href="index.html" class="secondary-btn" style="display:block;text-align:center;text-decoration:none;margin-top:0.5rem;">← Volver</a>
