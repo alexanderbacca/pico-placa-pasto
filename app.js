@@ -1,31 +1,12 @@
 const storageKey = 'picoPlacaLastDigit';
-const millisecondsPerDay = 24 * 60 * 60 * 1000;
-const anchorDate = new Date(2026, 8, 21);
-const supportEndDate = new Date(2026, 11, 31);
-
-const restrictionCycles = [
-  [[8, 9], [0, 1], [2, 3], [4, 5], [6, 7]],
-  [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]],
-  [[2, 3], [4, 5], [6, 7], [8, 9], [0, 1]],
-  [[4, 5], [6, 7], [8, 9], [0, 1], [2, 3]],
-  [[6, 7], [8, 9], [0, 1], [2, 3], [4, 5]]
-];
-
-const carFreeDays = new Set([
-  '2026-09-24',
-  '2026-12-28'
-]);
-
-const monthNames = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
-];
+const engine = window.PicoPlacaEngine;
 
 const selectionScreen = document.getElementById('selection-screen');
 const dashboardScreen = document.getElementById('dashboard-screen');
 const digitGrid = document.getElementById('digit-grid');
 const selectedDigitDisplay = document.getElementById('selected-digit-display');
 const resultMessage = document.getElementById('result-message');
+const activeMessage = document.getElementById('active-message');
 const nextRestrictionMessage = document.getElementById('next-restriction-message');
 const listenStatusButton = document.getElementById('listen-status-btn');
 const addCalendarButton = document.getElementById('add-calendar-btn');
@@ -37,154 +18,68 @@ const calendarBackButton = document.getElementById('calendar-back-btn');
 
 let currentSpeechText = '';
 let hasUserInteracted = false;
-let currentNextRestrictionDate = null;
 let currentDigit = null;
 
-function getLocalStartOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+function getTodayKey() {
+  return engine.getBogotaClock(new Date()).dateKey;
 }
 
-function getDateKey(date) {
-  const localDate = getLocalStartOfDay(date);
-  const year = localDate.getFullYear();
-  const month = String(localDate.getMonth() + 1).padStart(2, '0');
-  const day = String(localDate.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function keyToCalendarStamp(dateKey, minutes) {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const mins = String(minutes % 60).padStart(2, '0');
+  return `${dateKey.replace(/-/g, '')}T${hours}${mins}00`;
 }
 
-function isCarFreeDay(date) {
-  return carFreeDays.has(getDateKey(date));
-}
+function getUpcomingRestrictionsByWeekday(digit) {
+  const firstDateByWeekday = new Map();
 
-function getMondayOfWeek(date) {
-  const localDate = getLocalStartOfDay(date);
-  const weekDay = localDate.getDay();
-  const daysSinceMonday = weekDay === 0 ? 6 : weekDay - 1;
-  localDate.setDate(localDate.getDate() - daysSinceMonday);
-  return localDate;
-}
-
-function getCycleIndex(date) {
-  const weekStart = getMondayOfWeek(date);
-  const elapsedWeeks = Math.round((weekStart - anchorDate) / (7 * millisecondsPerDay));
-  return ((elapsedWeeks % restrictionCycles.length) + restrictionCycles.length) % restrictionCycles.length;
-}
-
-function getRestrictedDigits(date) {
-  if (isCarFreeDay(date)) {
-    return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  }
-
-  const weekDay = getLocalStartOfDay(date).getDay();
-
-  if (weekDay === 0 || weekDay === 6) {
-    return [];
-  }
-
-  const cycleIndex = getCycleIndex(date);
-  return restrictionCycles[cycleIndex][weekDay - 1];
-}
-
-function isPlateRestrictedOnDate(digit, date) {
-  return getRestrictedDigits(date).includes(Number(digit));
-}
-
-function findNextRestrictionDate(digit, startDate) {
-  const candidateDate = getLocalStartOfDay(startDate);
-  candidateDate.setDate(candidateDate.getDate() + 1);
-
-  while (candidateDate <= supportEndDate) {
-    if (isPlateRestrictedOnDate(digit, candidateDate)) {
-      return new Date(candidateDate);
+  engine.listRestrictionDates(digit, getTodayKey(), false).forEach(({ dateKey, windows }) => {
+    if (!windows.some((window) => window.kind === 'regular')) {
+      return;
     }
+    const weekday = engine.getWeekday(dateKey);
+    if (!firstDateByWeekday.has(weekday)) {
+      firstDateByWeekday.set(weekday, dateKey);
+    }
+  });
 
-    candidateDate.setDate(candidateDate.getDate() + 1);
-  }
-
-  return null;
+  return Array.from(firstDateByWeekday.entries())
+    .sort((a, b) => (a[1] < b[1] ? -1 : 1))
+    .map(([weekday, firstDateKey]) => ({ weekday, firstDateKey }));
 }
 
-const dayNames = [
-  'domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'
-];
+function buildSingleEventGoogleCalendarUrl(event) {
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${event.name} - Pasto`,
+    dates: `${keyToCalendarStamp(event.dateKey, event.startMinutes)}/${keyToCalendarStamp(event.dateKey, event.endMinutes)}`,
+    ctz: engine.TIME_ZONE,
+    details: `Jornada de ${event.name} en Pasto, Nariño (${event.act}). Verifica siempre las fuentes oficiales vigentes.`,
+    location: 'Pasto, Nariño, Colombia'
+  });
 
-function formatDateInSpanish(date, includeYear = false) {
-  const day = date.getDate();
-  const month = monthNames[date.getMonth()];
-
-  if (includeYear) {
-    const dayName = dayNames[date.getDay()];
-    return `${dayName} ${day} de ${month} de ${date.getFullYear()}`;
-  }
-
-  return `${day} de ${month}`;
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function buildStatus(digit, date = new Date()) {
-  const today = getLocalStartOfDay(date);
+function buildWeekdayRecurringGoogleCalendarUrl(firstDateKey) {
+  const window = engine.REGULAR_WINDOW;
+  const untilUtc = `${engine.addDays(engine.PERIOD.end, 1).replace(/-/g, '')}T050000Z`;
 
-  if (today > supportEndDate) {
-    return {
-      isRestricted: false,
-      isOutOfRange: true,
-      message: 'Calendario no disponible.',
-      details: 'Esta app solo tiene datos verificados de Pico y Placa hasta el 31 de diciembre de 2026. Pídele a Alexander que actualice el calendario de restricciones.',
-      speechText: 'Esta aplicación solo tiene datos hasta el 31 de diciembre de 2026. Pídele a Alexander que la actualice.',
-      nextRestrictionDate: null
-    };
-  }
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: 'Pico y Placa Pasto',
+    dates: `${keyToCalendarStamp(firstDateKey, window.startMinutes)}/${keyToCalendarStamp(firstDateKey, window.endMinutes)}`,
+    ctz: engine.TIME_ZONE,
+    details: 'Recordatorio de restricción de Pico y Placa en Pasto, Nariño. Si el día es festivo, la restricción regular no aplica. Verifica siempre las fuentes oficiales vigentes.',
+    location: 'Pasto, Nariño, Colombia',
+    recur: `RRULE:FREQ=WEEKLY;INTERVAL=5;UNTIL=${untilUtc}`
+  });
 
-  const nextDate = findNextRestrictionDate(digit, date);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
 
-  if (isCarFreeDay(date)) {
-    return {
-      isRestricted: true,
-      message: 'Día sin carro ni moto.',
-      details: 'La restricción aplica para todos los dígitos de placa.',
-      speechText: 'Hoy es Día sin carro ni moto.',
-      nextRestrictionDate: nextDate
-    };
-  }
-
-  if (isPlateRestrictedOnDate(digit, date)) {
-    return {
-      isRestricted: true,
-      message: 'Hoy tienes pico y placa.',
-      details: 'No olvides verificar los horarios oficiales vigentes.',
-      speechText: 'Hoy es tu día de pico y placa.',
-      nextRestrictionDate: nextDate
-    };
-  }
-
-  if (!nextDate) {
-    return {
-      isRestricted: false,
-      message: 'Hoy no tienes pico y placa.',
-      details: '',
-      speechText: 'Hoy no tienes pico y placa.',
-      nextRestrictionDate: null
-    };
-  }
-
-  const formattedDateWithYear = formatDateInSpanish(nextDate, true);
-
-  if (isCarFreeDay(nextDate)) {
-    return {
-      isRestricted: false,
-      message: 'Hoy no tienes pico y placa.',
-      details: `El próximo ${formattedDateWithYear} habrá "Día sin carro ni moto" y tampoco podrás circular ese día.`,
-      speechText: `El próximo ${formattedDateWithYear} habrá Día sin carro ni moto.`,
-      nextRestrictionDate: nextDate
-    };
-  }
-
-  return {
-    isRestricted: false,
-    message: 'Hoy no tienes pico y placa.',
-    details: `Tu próximo día de pico y placa es el ${formattedDateWithYear}.`,
-    speechText: `Tu próximo día de pico y placa es el ${formattedDateWithYear}.`,
-    nextRestrictionDate: nextDate
-  };
+function getUpcomingCarFreeDays() {
+  return engine.listSpecialEvents(getTodayKey());
 }
 
 function getPreferredSpanishVoice() {
@@ -227,88 +122,6 @@ function tryAutomaticSpeech() {
   listenStatusButton.classList.remove('hidden');
 }
 
-function toGoogleCalendarUtc(date) {
-  return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-}
-
-function getUpcomingRestrictionDates(digit) {
-  const dates = [];
-  const candidateDate = getLocalStartOfDay(new Date());
-  candidateDate.setDate(candidateDate.getDate() + 1);
-
-  while (candidateDate <= supportEndDate) {
-    if (isPlateRestrictedOnDate(digit, candidateDate)) {
-      dates.push(new Date(candidateDate));
-    }
-
-    candidateDate.setDate(candidateDate.getDate() + 1);
-  }
-
-  return dates;
-}
-
-function buildSingleEventGoogleCalendarUrl(date) {
-  const startLocal = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 7, 0, 0);
-  const endLocal = new Date(startLocal.getTime() + 60 * 60 * 1000);
-
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: 'Día sin carro ni moto - Pasto',
-    dates: `${toGoogleCalendarUtc(startLocal)}/${toGoogleCalendarUtc(endLocal)}`,
-    details: 'Jornada de Día sin carro ni moto en Pasto, Nariño. Verifica siempre las fuentes oficiales vigentes.',
-    location: 'Pasto, Nariño, Colombia'
-  });
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-function buildWeekdayRecurringGoogleCalendarUrl(firstDate) {
-  const startLocal = new Date(firstDate.getFullYear(), firstDate.getMonth(), firstDate.getDate(), 7, 0, 0);
-  const endLocal = new Date(startLocal.getTime() + 60 * 60 * 1000);
-  const recurrenceUntil = new Date(
-    supportEndDate.getFullYear(), supportEndDate.getMonth(), supportEndDate.getDate(), 23, 59, 59
-  );
-
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: 'Pico y Placa Pasto',
-    dates: `${toGoogleCalendarUtc(startLocal)}/${toGoogleCalendarUtc(endLocal)}`,
-    details: 'Recordatorio de restricción de Pico y Placa en Pasto, Nariño. Verifica siempre las fuentes oficiales vigentes.',
-    location: 'Pasto, Nariño, Colombia',
-    recur: `RRULE:FREQ=WEEKLY;INTERVAL=5;UNTIL=${toGoogleCalendarUtc(recurrenceUntil)}`
-  });
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-function getUpcomingRestrictionsByWeekday(digit) {
-  const dates = getUpcomingRestrictionDates(digit).filter((date) => !isCarFreeDay(date));
-  const firstDateByWeekday = new Map();
-
-  dates.forEach((date) => {
-    const weekday = date.getDay();
-    if (!firstDateByWeekday.has(weekday)) {
-      firstDateByWeekday.set(weekday, date);
-    }
-  });
-
-  return Array.from(firstDateByWeekday.entries())
-    .sort((a, b) => a[1] - b[1])
-    .map(([weekday, firstDate]) => ({ weekday, firstDate }));
-}
-
-function getUpcomingCarFreeDays() {
-  const today = getLocalStartOfDay(new Date());
-
-  return Array.from(carFreeDays)
-    .map((key) => {
-      const [year, month, day] = key.split('-').map(Number);
-      return new Date(year, month - 1, day);
-    })
-    .filter((date) => date >= today && date <= supportEndDate)
-    .sort((a, b) => a - b);
-}
-
 function renderCalendarDatesList(digit) {
   const weekdayGroups = getUpcomingRestrictionsByWeekday(digit);
   calendarDatesList.innerHTML = '';
@@ -316,25 +129,25 @@ function renderCalendarDatesList(digit) {
   if (weekdayGroups.length === 0) {
     const emptyMessage = document.createElement('p');
     emptyMessage.className = 'calendar-empty';
-    emptyMessage.textContent = 'No hay más fechas de restricción registradas hasta el 31 de diciembre de 2026.';
+    emptyMessage.textContent = `No hay más fechas de restricción registradas hasta el ${engine.formatDate(engine.PERIOD.end, true)}.`;
     calendarDatesList.appendChild(emptyMessage);
     return;
   }
 
-  weekdayGroups.forEach(({ weekday, firstDate }) => {
+  weekdayGroups.forEach(({ weekday, firstDateKey }) => {
     const item = document.createElement('div');
     item.className = 'calendar-date-item';
 
     const label = document.createElement('span');
     label.className = 'calendar-date-label';
-    label.textContent = `Todos los ${dayNames[weekday]} (próximo: ${formatDateInSpanish(firstDate, true)})`;
+    label.textContent = `Todos los ${engine.formatDate(firstDateKey, true).split(' ')[0]} (próximo: ${engine.formatDate(firstDateKey, true)})`;
 
     const addButton = document.createElement('button');
     addButton.type = 'button';
     addButton.className = 'calendar-date-add-btn';
     addButton.textContent = 'Añadir';
     addButton.addEventListener('click', () => {
-      window.open(buildWeekdayRecurringGoogleCalendarUrl(firstDate), '_blank', 'noopener');
+      window.open(buildWeekdayRecurringGoogleCalendarUrl(firstDateKey), '_blank', 'noopener');
     });
 
     item.appendChild(label);
@@ -378,21 +191,27 @@ function selectPlateDigit(digit) {
   showDashboard(digit, true);
 }
 
-function showDashboard(digit, shouldTrySpeech = false) {
-  const status = buildStatus(digit);
+function renderStatus(digit) {
+  const status = engine.buildStatus(digit, new Date());
 
+  resultMessage.textContent = status.title;
+  resultMessage.classList.toggle('restricted', status.plateRestrictedToday);
+  resultMessage.classList.toggle('free', !status.plateRestrictedToday);
+  activeMessage.textContent = status.activeLine;
+  activeMessage.classList.toggle('hidden', !status.activeLine);
+  nextRestrictionMessage.textContent = status.details;
+  currentSpeechText = status.speechText;
+  addCalendarButton.classList.toggle('hidden', !status.available);
+  return status;
+}
+
+function showDashboard(digit, shouldTrySpeech = false) {
   selectionScreen.classList.add('hidden');
   calendarScreen.classList.add('hidden');
   dashboardScreen.classList.remove('hidden');
   selectedDigitDisplay.textContent = String(digit);
-  resultMessage.textContent = status.message;
-  resultMessage.classList.toggle('restricted', status.isRestricted);
-  resultMessage.classList.toggle('free', !status.isRestricted);
-  nextRestrictionMessage.textContent = status.details;
-  currentSpeechText = status.speechText;
-  currentNextRestrictionDate = status.nextRestrictionDate;
   currentDigit = digit;
-  addCalendarButton.classList.toggle('hidden', Boolean(status.isOutOfRange));
+  renderStatus(digit);
 
   if (shouldTrySpeech) {
     tryAutomaticSpeech();
@@ -410,6 +229,12 @@ function resetPlateSelection() {
   selectionScreen.classList.remove('hidden');
   listenStatusButton.classList.add('hidden');
   addCalendarButton.classList.add('hidden');
+}
+
+function refreshDashboard() {
+  if (currentDigit !== null && !dashboardScreen.classList.contains('hidden')) {
+    renderStatus(currentDigit);
+  }
 }
 
 function initializeApp() {
@@ -435,8 +260,8 @@ addCalendarButton.addEventListener('click', () => {
 });
 
 addCarFreeDaysButton.addEventListener('click', () => {
-  getUpcomingCarFreeDays().forEach((date) => {
-    window.open(buildSingleEventGoogleCalendarUrl(date), '_blank', 'noopener');
+  getUpcomingCarFreeDays().forEach((event) => {
+    window.open(buildSingleEventGoogleCalendarUrl(event), '_blank', 'noopener');
   });
 });
 
@@ -445,6 +270,13 @@ calendarBackButton.addEventListener('click', () => {
 });
 
 changePlateButton.addEventListener('click', resetPlateSelection);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    refreshDashboard();
+  }
+});
+setInterval(refreshDashboard, 60 * 1000);
 
 if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = () => {
