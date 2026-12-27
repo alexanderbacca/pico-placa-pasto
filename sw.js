@@ -1,10 +1,11 @@
-const CACHE_NAME = 'pico-placa-pasto-v3';
+const CACHE_NAME = 'pico-placa-pasto-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './info.html',
   './styles.css',
   './engine.js',
+  './calendar.js',
   './app.js',
   './manifest.json'
 ];

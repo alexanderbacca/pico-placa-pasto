@@ -1,5 +1,6 @@
 const storageKey = 'picoPlacaLastDigit';
 const engine = window.PicoPlacaEngine;
+const calendarTools = window.PicoPlacaCalendar;
 
 const selectionScreen = document.getElementById('selection-screen');
 const dashboardScreen = document.getElementById('dashboard-screen');
@@ -14,73 +15,34 @@ const addCalendarButton = document.getElementById('add-calendar-btn');
 const changePlateButton = document.getElementById('change-plate-btn');
 const calendarScreen = document.getElementById('calendar-screen');
 const calendarDatesList = document.getElementById('calendar-dates-list');
-const addCarFreeDaysButton = document.getElementById('add-carfree-btn');
+const specialDatesList = document.getElementById('special-dates-list');
+const downloadIcsButton = document.getElementById('download-ics-btn');
 const calendarBackButton = document.getElementById('calendar-back-btn');
 
 let currentSpeechText = '';
 let hasUserInteracted = false;
 let currentDigit = null;
+let currentCalendarEvents = [];
 
-function getTodayKey() {
-  return engine.getBogotaClock(new Date()).dateKey;
+function getClock() {
+  return engine.getBogotaClock(new Date());
 }
 
-function keyToCalendarStamp(dateKey, minutes) {
-  const hours = String(Math.floor(minutes / 60)).padStart(2, '0');
-  const mins = String(minutes % 60).padStart(2, '0');
-  return `${dateKey.replace(/-/g, '')}T${hours}${mins}00`;
+function openGoogleCalendar(event) {
+  window.open(calendarTools.buildGoogleCalendarUrl(event), '_blank', 'noopener');
 }
 
-function getUpcomingRestrictionsByWeekday(digit) {
-  const firstDateByWeekday = new Map();
-
-  engine.listRestrictionDates(digit, getTodayKey(), false).forEach(({ dateKey, windows }) => {
-    if (!windows.some((window) => window.kind === 'regular')) {
-      return;
-    }
-    const weekday = engine.getWeekday(dateKey);
-    if (!firstDateByWeekday.has(weekday)) {
-      firstDateByWeekday.set(weekday, dateKey);
-    }
-  });
-
-  return Array.from(firstDateByWeekday.entries())
-    .sort((a, b) => (a[1] < b[1] ? -1 : 1))
-    .map(([weekday, firstDateKey]) => ({ weekday, firstDateKey }));
-}
-
-function buildSingleEventGoogleCalendarUrl(event) {
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: `${event.name} - Pasto`,
-    dates: `${keyToCalendarStamp(event.dateKey, event.startMinutes)}/${keyToCalendarStamp(event.dateKey, event.endMinutes)}`,
-    ctz: engine.TIME_ZONE,
-    details: `Jornada de ${event.name} en Pasto, Nariño (${event.act}). Verifica siempre las fuentes oficiales vigentes.`,
-    location: 'Pasto, Nariño, Colombia'
-  });
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-function buildWeekdayRecurringGoogleCalendarUrl(firstDateKey) {
-  const window = engine.REGULAR_WINDOW;
-  const untilUtc = `${engine.addDays(engine.PERIOD.end, 1).replace(/-/g, '')}T050000Z`;
-
-  const params = new URLSearchParams({
-    action: 'TEMPLATE',
-    text: 'Pico y Placa Pasto',
-    dates: `${keyToCalendarStamp(firstDateKey, window.startMinutes)}/${keyToCalendarStamp(firstDateKey, window.endMinutes)}`,
-    ctz: engine.TIME_ZONE,
-    details: 'Recordatorio de restricción de Pico y Placa en Pasto, Nariño. Si el día es festivo, la restricción regular no aplica. Verifica siempre las fuentes oficiales vigentes.',
-    location: 'Pasto, Nariño, Colombia',
-    recur: `RRULE:FREQ=WEEKLY;INTERVAL=5;UNTIL=${untilUtc}`
-  });
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-function getUpcomingCarFreeDays() {
-  return engine.listSpecialEvents(getTodayKey());
+function downloadIcsFile(events) {
+  const content = calendarTools.buildIcs(events, new Date());
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `pico-y-placa-pasto-placa-${currentDigit}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function getPreferredSpanishVoice() {
@@ -123,38 +85,61 @@ function tryAutomaticSpeech() {
   listenStatusButton.classList.remove('hidden');
 }
 
-function renderCalendarDatesList(digit) {
-  const weekdayGroups = getUpcomingRestrictionsByWeekday(digit);
-  calendarDatesList.innerHTML = '';
+function createCalendarItem(event) {
+  const item = document.createElement('div');
+  item.className = 'calendar-date-item';
 
-  if (weekdayGroups.length === 0) {
-    const emptyMessage = document.createElement('p');
-    emptyMessage.className = 'calendar-empty';
-    emptyMessage.textContent = `No hay más fechas de restricción registradas hasta el ${engine.formatDate(engine.PERIOD.end, true)}.`;
-    calendarDatesList.appendChild(emptyMessage);
-    return;
+  const label = document.createElement('span');
+  label.className = 'calendar-date-label';
+  label.textContent = calendarTools.describeEventLabel(event);
+
+  const addButton = document.createElement('button');
+  addButton.type = 'button';
+  addButton.className = 'calendar-date-add-btn';
+  addButton.textContent = 'Google Calendar';
+  addButton.setAttribute('aria-label', `Añadir a Google Calendar: ${event.title}, ${calendarTools.describeEventLabel(event)}`);
+  addButton.addEventListener('click', () => {
+    openGoogleCalendar(event);
+  });
+
+  item.appendChild(label);
+  item.appendChild(addButton);
+  return item;
+}
+
+function appendEmptyMessage(container, text) {
+  const emptyMessage = document.createElement('p');
+  emptyMessage.className = 'calendar-empty';
+  emptyMessage.textContent = text;
+  container.appendChild(emptyMessage);
+}
+
+function renderCalendarDatesList(digit) {
+  const clock = getClock();
+  const restrictionEvents = calendarTools.buildRestrictionEvents(digit, clock);
+  const specialEvents = calendarTools.buildSpecialEvents(clock);
+
+  calendarDatesList.innerHTML = '';
+  specialDatesList.innerHTML = '';
+
+  if (restrictionEvents.length === 0) {
+    appendEmptyMessage(calendarDatesList, calendarTools.NO_DATES_RESTRICTION);
+  } else {
+    restrictionEvents.forEach((event) => {
+      calendarDatesList.appendChild(createCalendarItem(event));
+    });
   }
 
-  weekdayGroups.forEach(({ weekday, firstDateKey }) => {
-    const item = document.createElement('div');
-    item.className = 'calendar-date-item';
-
-    const label = document.createElement('span');
-    label.className = 'calendar-date-label';
-    label.textContent = `Todos los ${engine.formatDate(firstDateKey, true).split(' ')[0]} (próximo: ${engine.formatDate(firstDateKey, true)})`;
-
-    const addButton = document.createElement('button');
-    addButton.type = 'button';
-    addButton.className = 'calendar-date-add-btn';
-    addButton.textContent = 'Añadir';
-    addButton.addEventListener('click', () => {
-      window.open(buildWeekdayRecurringGoogleCalendarUrl(firstDateKey), '_blank', 'noopener');
+  if (specialEvents.length === 0) {
+    appendEmptyMessage(specialDatesList, calendarTools.NO_DATES_SPECIAL);
+  } else {
+    specialEvents.forEach((event) => {
+      specialDatesList.appendChild(createCalendarItem(event));
     });
+  }
 
-    item.appendChild(label);
-    item.appendChild(addButton);
-    calendarDatesList.appendChild(item);
-  });
+  currentCalendarEvents = restrictionEvents.concat(specialEvents);
+  downloadIcsButton.classList.toggle('hidden', currentCalendarEvents.length === 0);
 }
 
 function showCalendarScreen() {
@@ -262,10 +247,10 @@ addCalendarButton.addEventListener('click', () => {
   showCalendarScreen();
 });
 
-addCarFreeDaysButton.addEventListener('click', () => {
-  getUpcomingCarFreeDays().forEach((event) => {
-    window.open(buildSingleEventGoogleCalendarUrl(event), '_blank', 'noopener');
-  });
+downloadIcsButton.addEventListener('click', () => {
+  if (currentCalendarEvents.length > 0) {
+    downloadIcsFile(currentCalendarEvents);
+  }
 });
 
 calendarBackButton.addEventListener('click', () => {
