@@ -1,7 +1,7 @@
 // Service worker de Pico&Placa Pasto.
 // Nombre de caché nuevo por versión: al cambiar el calendario se cambia el nombre.
 const APP_CACHE_PREFIX = 'pico-placa-pasto-';
-const CACHE_NAME = 'pico-placa-pasto-2026-12-v2-0';
+const CACHE_NAME = 'pico-placa-pasto-2026-12-v2-1';
 
 const PRECACHE_URLS = [
   './',

@@ -29,7 +29,7 @@ function getClock() {
 }
 
 function openGoogleCalendar(event) {
-  window.open(calendarTools.buildGoogleCalendarUrl(event), '_blank', 'noopener');
+  window.open(calendarTools.buildGoogleSeriesUrl(event), '_blank', 'noopener');
 }
 
 function downloadIcsFile(events) {
@@ -91,13 +91,21 @@ function createCalendarItem(event) {
 
   const label = document.createElement('span');
   label.className = 'calendar-date-label';
-  label.textContent = calendarTools.describeEventLabel(event);
+  const dateText = calendarTools.describeEventLabel(event);
+  label.appendChild(document.createTextNode(event.dayName ? `${event.dayName}: ${dateText}` : dateText));
+  if (event.repeatNote) {
+    label.appendChild(document.createElement('br'));
+    const note = document.createElement('small');
+    note.textContent = event.repeatNote;
+    label.appendChild(note);
+  }
 
   const addButton = document.createElement('button');
   addButton.type = 'button';
   addButton.className = 'calendar-date-add-btn';
   addButton.textContent = 'Google Calendar';
-  addButton.setAttribute('aria-label', `Añadir a Google Calendar: ${event.title}, ${calendarTools.describeEventLabel(event)}`);
+  const repeatLabel = event.recurring ? `, se repite cada ${calendarTools.SERIES_INTERVAL_WEEKS} semanas` : '';
+  addButton.setAttribute('aria-label', `Añadir a Google Calendar: ${event.title}, ${dateText}${repeatLabel}`);
   addButton.addEventListener('click', () => {
     openGoogleCalendar(event);
   });
@@ -117,6 +125,7 @@ function appendEmptyMessage(container, text) {
 function renderCalendarDatesList(digit) {
   const clock = getClock();
   const restrictionEvents = calendarTools.buildRestrictionEvents(digit, clock);
+  const restrictionItems = calendarTools.buildWeekdaySeries(digit, clock);
   const specialEvents = calendarTools.buildSpecialEvents(clock);
 
   calendarDatesList.innerHTML = '';
@@ -125,8 +134,8 @@ function renderCalendarDatesList(digit) {
   if (restrictionEvents.length === 0) {
     appendEmptyMessage(calendarDatesList, calendarTools.NO_DATES_RESTRICTION);
   } else {
-    restrictionEvents.forEach((event) => {
-      calendarDatesList.appendChild(createCalendarItem(event));
+    restrictionItems.forEach((item) => {
+      calendarDatesList.appendChild(createCalendarItem(item));
     });
   }
 
