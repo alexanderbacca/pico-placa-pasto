@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const E = require('../engine.js');
+const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
 const at = (dateKey, hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -198,4 +201,41 @@ test('cada día regular restringe exactamente dos dígitos', () => {
 test('fecha inválida se trata como no disponible', () => {
   assert.equal(E.getDayInfo('2027-02-30').available, false);
   assert.equal(E.buildStatus(1, at('no-fecha', '10:00')).state, 'unavailable');
+});
+
+test('el resultado indica que sigue la regla general y no las excepciones', () => {
+  const status = E.buildStatus(4, at('2026-12-21', '12:00'));
+  assert.match(status.ruleNote, /regla general/);
+  assert.match(status.ruleNote, /excepción/);
+  assert.match(status.ruleNote, /taxis/);
+  assert.match(status.speechText, /regla general/);
+  assert.equal(E.buildStatus(4, at('2027-06-01', '12:00')).ruleNote, '');
+});
+
+test('no quedan referencias a la fecha final anterior en la app', () => {
+  for (const file of ['app.js', 'engine.js', 'index.html', 'info.html']) {
+    assert.ok(!/31 de diciembre de 2026/.test(read(file)), file);
+    assert.ok(!/2026-12-31/.test(read(file)), file);
+  }
+});
+
+test('subtítulo de versión justo debajo del h1 y configuración regional es-CO', () => {
+  const html = read('index.html');
+  assert.match(html, /<html lang="es-CO">/);
+  assert.match(html, /<\/h1>\s*<p class="app-version">Vs 2\.0 · Actualizado a diciembre de 2026<\/p>/);
+  assert.match(html, /aria-label="Ver información y ayuda"/);
+  assert.match(html, /Creado por Ing\. Alexander Bacca/);
+});
+
+test('la ayuda incluye fechas, aviso de sábados, horarios y taxis', () => {
+  const html = read('info.html');
+  assert.match(html, /Los sábados aplica desde el 16 de enero de 2027/);
+  assert.match(html, /21 de diciembre de 2026 al 20 de marzo de 2027/);
+  assert.match(html, /7:30 a\. m\. a 7:00 p\. m\./);
+  assert.match(html, /7:30 a\. m\. a 6:00 p\. m\./);
+  assert.match(html, /Decreto 0243/);
+  assert.match(html, /Decreto 0247/);
+  assert.match(html, /no establece si un vehículo cumple/);
+  assert.match(html, /entrará en operación posteriormente/);
+  assert.ok(!/Solidario[^.]*disponible\./.test(html.replace('no lo trata como disponible', '')));
 });
