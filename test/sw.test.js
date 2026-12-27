@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const swSource = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-const NEW_CACHE = 'pico-placa-pasto-2026-12-v2-0';
+const NEW_CACHE = 'pico-placa-pasto-2026-12-v2-1';
 
 function createWorker(initialCaches, network) {
   const store = new Map(Object.entries(initialCaches).map(([name, files]) => [name, new Map(Object.entries(files))]));
@@ -60,7 +60,7 @@ const precacheList = () => {
 };
 
 test('sw.js usa el nombre de cach\u00e9 nuevo', () => {
-  assert.match(swSource, /CACHE_NAME = 'pico-placa-pasto-2026-12-v2-0'/);
+  assert.match(swSource, /CACHE_NAME = 'pico-placa-pasto-2026-12-v2-1'/);
 });
 
 test('la lista de precach\u00e9 incluye todos los m\u00f3dulos y archivos que necesita la app sin conexi\u00f3n', () => {
