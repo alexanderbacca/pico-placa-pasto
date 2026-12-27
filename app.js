@@ -7,6 +7,7 @@ const digitGrid = document.getElementById('digit-grid');
 const selectedDigitDisplay = document.getElementById('selected-digit-display');
 const resultMessage = document.getElementById('result-message');
 const activeMessage = document.getElementById('active-message');
+const ruleNoteMessage = document.getElementById('rule-note');
 const nextRestrictionMessage = document.getElementById('next-restriction-message');
 const listenStatusButton = document.getElementById('listen-status-btn');
 const addCalendarButton = document.getElementById('add-calendar-btn');
@@ -200,6 +201,8 @@ function renderStatus(digit) {
   activeMessage.textContent = status.activeLine;
   activeMessage.classList.toggle('hidden', !status.activeLine);
   nextRestrictionMessage.textContent = status.details;
+  ruleNoteMessage.textContent = status.ruleNote;
+  ruleNoteMessage.classList.toggle('hidden', !status.ruleNote);
   currentSpeechText = status.speechText;
   addCalendarButton.classList.toggle('hidden', !status.available);
   return status;

@@ -54,6 +54,8 @@
   const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
   const UNAVAILABLE_TITLE = 'Calendario no disponible';
+  const RULE_NOTE = 'Resultado según la regla general: lunes a sábado, de 7:30 a. m. a 7:00 p. m. Consultar el dígito de la placa no indica si tu vehículo tiene una excepción, y no aplica el horario de taxis. Más detalles en la ayuda.';
+  const RULE_SPEECH = 'Este resultado sigue la regla general y no indica si tu vehículo tiene una excepción.';
 
   function isValidDateKey(key) {
     if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) {
@@ -298,6 +300,7 @@
         restrictionActiveNow: false,
         title: UNAVAILABLE_TITLE,
         activeLine: '',
+        ruleNote: '',
         details: `${details}.`,
         speechText: `${UNAVAILABLE_TITLE}. ${details}.`,
         nextRestrictionDate: null,
@@ -339,7 +342,7 @@
 
     lines.push(describeNext(result.nextRestriction));
 
-    const speechParts = [title, activeLine].concat(lines).filter(Boolean);
+    const speechParts = [title, activeLine].concat(lines).concat([RULE_SPEECH]).filter(Boolean);
     return {
       state: result.plateRestrictedToday ? 'restricted' : 'free',
       available: true,
@@ -347,6 +350,7 @@
       restrictionActiveNow: result.restrictionActiveNow,
       title,
       activeLine,
+      ruleNote: RULE_NOTE,
       details: lines.map((line) => `${line}.`).join(' '),
       speechText: `${speechParts.join('. ')}.`,
       nextRestrictionDate: result.nextRestriction ? result.nextRestriction.dateKey : null,
@@ -356,7 +360,7 @@
 
   return {
     TIME_ZONE, PERIOD, ANCHOR, SATURDAY_START, REGULAR_WINDOW, CYCLES, HOLIDAYS, SPECIAL_EVENTS,
-    UNAVAILABLE_TITLE,
+    UNAVAILABLE_TITLE, RULE_NOTE,
     isValidDateKey, addDays, getWeekday, getBogotaClock, isInPeriod, getCycleNumber, getDayInfo,
     getRestrictionWindows, findNextRestriction, listRestrictionDates, listSpecialEvents,
     evaluate, buildStatus, formatDate, formatTime
