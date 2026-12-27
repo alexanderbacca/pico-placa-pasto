@@ -288,6 +288,10 @@
     return '';
   }
 
+  function withPeriod(text) {
+    return text.endsWith('.') ? text : `${text}.`;
+  }
+
   function buildStatus(digit, now) {
     const result = evaluate(digit, now);
 
@@ -302,7 +306,7 @@
         activeLine: '',
         ruleNote: '',
         details: `${details}.`,
-        speechText: `${UNAVAILABLE_TITLE}. ${details}.`,
+        speechText: `${withPeriod(UNAVAILABLE_TITLE)} ${withPeriod(details)}`,
         nextRestrictionDate: null,
         result
       };
@@ -351,8 +355,8 @@
       title,
       activeLine,
       ruleNote: RULE_NOTE,
-      details: lines.map((line) => `${line}.`).join(' '),
-      speechText: `${speechParts.join('. ')}.`,
+      details: lines.map(withPeriod).join(' '),
+      speechText: speechParts.map(withPeriod).join(' '),
       nextRestrictionDate: result.nextRestriction ? result.nextRestriction.dateKey : null,
       result
     };
